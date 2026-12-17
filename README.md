@@ -1,12 +1,14 @@
 # Winc Typst Preview
 
-在 Winc 同一窗口中预览 Typst 文档。点击标签栏的眼睛图标，选择「打开」或「更新」。也可按 `Ctrl+Alt+P` 打开 PDF，按 `Ctrl+Alt+U` 更新文件并保留当前分栏。
+在 Winc 同一窗口中预览 Typst 文档。点击标签栏的眼睛图标，直接编译当前编辑内容并打开 PDF，无需再确认。
 
 ## 快速开始
 
 1. 安装 Winc 0.3.601 或更高版本，并确保终端能运行 `typst --version`。
 2. 在 Winc 的「设置 → 插件 → 添加插件」里选择从 Git 仓库安装，填入 `https://github.com/chuxde/winc-typst-preview.git`。
-3. 打开 [demo.typ](examples/demo.typ)，点击预览按钮并选择「打开」。右键 PDF 标签可将它移到右侧新窗格。
+3. 打开 [demo.typ](examples/demo.typ)，点击眼睛图标或按 `Ctrl+Alt+P`。
+
+固定分栏写作时，可在插件设置中开启「固定分栏时仅更新 PDF」，此时眼睛图标只更新文件，不打开新标签。首次打开或关闭后使用 `Ctrl+Alt+P`。
 
 可在插件设置中开启「保存时自动编译」。配合 Winc 自动保存使用时，刷新频率取决于保存间隔和 PDF 重载行为。详见[使用说明](typst-preview/README.md)。
 
