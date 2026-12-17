@@ -1,0 +1,23 @@
+name: macOS smart paste
+on:
+  push:
+    paths:
+      - 'typst-preview/paste-macos.js'
+      - 'typst-preview/plugin.json'
+      - 'tests/paste-macos.js'
+      - '.github/workflows/paste-macos.yml'
+permissions:
+  contents: read
+jobs:
+  paste:
+    runs-on: macos-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Test AppKit clipboard on a private pasteboard
+        run: |
+          sed '/^function run() {/,$d' typst-preview/paste-macos.js > "$RUNNER_TEMP/test.js"
+          cat tests/paste-macos.js >> "$RUNNER_TEMP/test.js"
+          osascript -l JavaScript "$RUNNER_TEMP/test.js" "$RUNNER_TEMP"
