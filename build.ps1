@@ -7,7 +7,7 @@ if (!$winc) { $winc = "$env:LOCALAPPDATA\Programs\winc\winc.exe" }
 & $winc plugin check $root | Out-Host
 if ($LASTEXITCODE) { throw 'Winc plugin check failed' }
 # Winc 0.3.601 pack omits scripts referenced only through command arguments.
-$files = 'plugin.json','README.md','split-right.svg','paste.ps1'
+$files = 'plugin.json','README.md','split-right.svg','paste.ps1','paste-macos.js'
 $paths = $files | ForEach-Object { (Get-Item -LiteralPath (Join-Path $root $_)).FullName }
 Compress-Archive -LiteralPath $paths -DestinationPath $zipPath -Force
 Add-Type -AssemblyName System.IO.Compression.FileSystem

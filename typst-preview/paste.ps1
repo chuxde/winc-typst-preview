@@ -44,8 +44,8 @@ function Save-TypstImage([Drawing.Image] $Image, [string] $Root) {
 function ConvertFrom-TypstClipboard($Data, [string] $Root) {
     if (!$Data) { throw '剪贴板为空。' }
     $text = [string]$Data.GetData('UnicodeText')
-    if ($text.Contains("`t") -or $text.Contains("`r`a") -or
-        ($text.Length -and ($Data.GetDataPresent('Biff8') -or $Data.GetDataPresent('Biff12')))) {
+    if (!$Data.GetDataPresent('FileDrop') -and ($text.Contains("`t") -or $text.Contains("`r`a") -or
+        ($text.Length -and ($Data.GetDataPresent('Biff8') -or $Data.GetDataPresent('Biff12'))))) {
         return ConvertTo-TypstTable $text
     }
     $image = $null

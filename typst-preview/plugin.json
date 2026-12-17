@@ -3,7 +3,7 @@
   "id": "typst-preview",
   "name": "Typst 预览",
   "description": "在 Winc 内打开 Typst 排版结果，可选保存时重新编译。",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "winc": ">=0.3.601",
   "permissions": [
     {
@@ -23,6 +23,15 @@
         "-STA",
         "-File",
         "${plugin:dir}/paste.ps1"
+      ]
+    },
+    {
+      "kind": "process",
+      "command": "osascript",
+      "args": [
+        "-l",
+        "JavaScript",
+        "${plugin:dir}/paste-macos.js"
       ]
     }
   ],
@@ -103,21 +112,32 @@
       {
         "id": "smart-paste",
         "title": "Typst 智能粘贴图片或表格",
-        "command": "powershell.exe",
-        "args": [
-          "-NoLogo",
-          "-NoProfile",
-          "-NonInteractive",
-          "-STA",
-          "-File",
-          "${plugin:dir}/paste.ps1"
-        ],
+        "command": {
+          "windows": "powershell.exe",
+          "macos": "osascript"
+        },
+        "args": {
+          "windows": [
+            "-NoLogo",
+            "-NoProfile",
+            "-NonInteractive",
+            "-STA",
+            "-File",
+            "${plugin:dir}/paste.ps1"
+          ],
+          "macos": [
+            "-l",
+            "JavaScript",
+            "${plugin:dir}/paste-macos.js"
+          ]
+        },
         "cwd": "${file:dir}",
         "in": "background",
         "shell": false,
         "output": "insert",
         "platforms": [
-          "windows"
+          "windows",
+          "macos"
         ],
         "when": {
           "extensions": [
@@ -125,7 +145,8 @@
           ],
           "remote": false,
           "platforms": [
-            "windows"
+            "windows",
+            "macos"
           ]
         }
       }
@@ -207,12 +228,28 @@
             "windows"
           ]
         }
+      },
+      {
+        "command": "smart-paste",
+        "key": "Cmd+Alt+V",
+        "platforms": [
+          "macos"
+        ],
+        "when": {
+          "extensions": [
+            "typ"
+          ],
+          "remote": false
+        }
       }
     ],
     "menus": [
       {
         "command": "smart-paste",
-        "where": ["editor"],
+        "where": [
+          "editor",
+          "selection"
+        ],
         "title": "Typst 智能粘贴图片或表格",
         "when": {
           "extensions": [
@@ -220,7 +257,8 @@
           ],
           "remote": false,
           "platforms": [
-            "windows"
+            "windows",
+            "macos"
           ]
         }
       }
