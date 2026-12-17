@@ -3,7 +3,7 @@
   "id": "typst-preview",
   "name": "Typst 预览",
   "description": "在 Winc 内打开 Typst 排版结果，可选保存时重新编译。",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "winc": ">=0.3.601",
   "permissions": [
     {
@@ -114,6 +114,18 @@
           "settings": {
             "keepSplit": true
           }
+        }
+      },
+      {
+        "command": "moveToSplitRight",
+        "where": "tabBar",
+        "icon": "split-right.svg",
+        "title": "将 Typst 预览移到右侧新窗格",
+        "when": {
+          "extensions": [
+            "typ.preview.pdf"
+          ],
+          "remote": false
         }
       }
     ],

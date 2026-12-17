@@ -7,8 +7,9 @@
 1. 安装 Winc 0.3.601 或更高版本，并确保终端能运行 `typst --version`。
 2. 在 Winc 的「设置 → 插件 → 添加插件」里选择从 Git 仓库安装，填入 `https://github.com/chuxde/winc-typst-preview.git`。
 3. 打开 [demo.typ](examples/demo.typ)，点击眼睛图标或按 `Ctrl+Alt+P`。
+4. PDF 打开后，点击其标签栏右端的分栏图标，将预览移到右侧新窗格。左侧可继续编辑源码。
 
-固定分栏写作时，可在插件设置中开启「固定分栏时仅更新 PDF」，此时眼睛图标只更新文件，不打开新标签。首次打开或关闭后使用 `Ctrl+Alt+P`。
+分栏后按 `Ctrl+Alt+U` 手动更新 PDF。固定分栏写作时，可在插件设置中开启「固定分栏时仅更新 PDF」，此时眼睛图标只更新文件，不打开新标签。首次打开或关闭后使用 `Ctrl+Alt+P`。
 
 可在插件设置中开启「保存时自动编译」。配合 Winc 自动保存使用时，刷新频率取决于保存间隔和 PDF 重载行为。详见[使用说明](typst-preview/README.md)。
 
