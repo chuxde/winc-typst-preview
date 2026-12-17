@@ -11,13 +11,11 @@ function run(argv) {
         $('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII='), 0);
     try {
         board.clearContents;
-        console.log('Testing string representation');
         put('public.utf8-plain-text', '普通文本');
         let rejected = false;
         try { paste(board, root); } catch (e) { rejected = String(e).includes('普通文字'); }
         check(rejected, 'Plain text should fall back to normal paste');
         board.clearContents;
-        console.log('Testing string representation');
         put('public.utf8-plain-text', '中文\t值\r\nA\t"multi\nline"\r\n');
         check(paste(board, root).includes('"A", "multi\\nline"'), 'TSV');
         board.clearContents;
@@ -27,13 +25,12 @@ function run(argv) {
         const name = image.split('"')[1];
         check(name.startsWith('assets/paste-'), 'Image path');
         const path = root.stringByAppendingPathComponent(name);
-        check($.NSData.dataWithContentsOfFile(path).length > 0, 'PNG written');
-        console.log('Testing string representation');
+        check($.NSData.dataWithContentsOfFile(path).isEqualToData(png), 'PNG preserved');
         put('public.utf8-tab-separated-values-text', '1\t2');
         check(paste(board, root).startsWith('#table('), 'Prefer tabular data');
         board.clearContents;
-        console.log('Testing string representation');
         put('public.file-url', ObjC.unwrap($.NSURL.fileURLWithPath(path).absoluteString));
+        console.log('Finder', readText(board, 'public.file-url'), String(board.pasteboardItems.count));
         check(paste(board, root) !== image, 'Finder file and unique name');
         board.clearContents;
         console.log('Testing TIFF');

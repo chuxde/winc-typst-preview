@@ -35,33 +35,39 @@ function readText(board, type) {
     return ObjC.unwrap(board.stringForType($(type))) || '';
 }
 
-function imageData(board) {
-    const file = readText(board, 'public.file-url');
-    if (file) {
-        const url = $.NSURL.URLWithString($(file));
-        if (board.pasteboardItems.count !== 1 || !url.isFileURL ||
-            !/\.(png|jpe?g|bmp|tiff?)$/i.test(ObjC.unwrap(url.path))) {
-            throw Error('请从 Finder 复制一张 PNG、JPEG、BMP 或 TIFF 图片。');
-        }
-        return $.NSData.dataWithContentsOfFile(url.path);
-    }
-    for (const type of ['public.png', 'public.tiff', 'public.jpeg']) {
-        const data = board.dataForType($(type));
-        if (data && data.length) return data;
-    }
-    throw Error('请复制图片或制表符分隔的表格。普通文字请用 ⌘V。');
-}
-
-function paste(board, root) {
-    const tabular = readText(board, 'public.utf8-tab-separated-values-text') ||
-                    readText(board, 'NeXT tabular text pasteboard type');
-    const text = tabular || readText(board, 'public.utf8-plain-text');
-    if (tabular || /\t|\r\x07/.test(text)) return typstTable(text);
-    const data = imageData(board);
+function toPNG(data) {
     if (!data || !data.length) throw Error('无法读取图片。');
     const bitmap = $.NSBitmapImageRep.imageRepWithData(data);
     if (!bitmap || !bitmap.pixelsWide) throw Error('不支持的图片格式。');
-    const png = bitmap.representationUsingTypeProperties(4 /* NSBitmapImageFileTypePNG */, $({}));
+    return bitmap.representationUsingTypeProperties(4 /* NSBitmapImageFileTypePNG */, $({}));
+}
+
+function paste(board, root) {
+    let png;
+    const file = readText(board, 'public.file-url');
+    if (file) {
+        if (!/^file:\/\/(localhost)?\//i.test(file) || Number(board.pasteboardItems.count) !== 1) {
+            throw Error('请从 Finder 复制一张本地图片。');
+        }
+        const path = $.NSURL.URLWithString($(file)).path;
+        if (!/\.(png|jpe?g|bmp|tiff?)$/i.test(ObjC.unwrap(path))) {
+            throw Error('请复制 PNG、JPEG、BMP 或 TIFF 图片。');
+        }
+        png = toPNG($.NSData.dataWithContentsOfFile(path));
+    } else {
+        const tabular = readText(board, 'public.utf8-tab-separated-values-text') ||
+                        readText(board, 'NeXT tabular text pasteboard type');
+        const text = tabular || readText(board, 'public.utf8-plain-text');
+        if (tabular || /\t|\r\x07/.test(text)) return typstTable(text);
+        // Preserve the original PNG bytes, including transparency and colour profiles.
+        png = board.dataForType($('public.png'));
+        if (!png || !png.length) {
+            let raw = board.dataForType($('public.tiff'));
+            if (!raw || !raw.length) raw = board.dataForType($('public.jpeg'));
+            if (!raw || !raw.length) throw Error('请复制图片或表格。普通文字请用 ⌘V。');
+            png = toPNG(raw);
+        }
+    }
     if (!png || !png.length) throw Error('无法转换为 PNG。');
     const dir = root.stringByAppendingPathComponent('assets');
     if (!$.NSFileManager.defaultManager.createDirectoryAtPathWithIntermediateDirectoriesAttributesError(
