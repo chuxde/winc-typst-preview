@@ -61,11 +61,11 @@ function paste(board, root) {
     if (!data || !data.length) throw Error('无法读取图片。');
     const bitmap = $.NSBitmapImageRep.imageRepWithData(data);
     if (!bitmap || !bitmap.pixelsWide) throw Error('不支持的图片格式。');
-    const png = bitmap.representationUsingTypeProperties($.NSBitmapImageFileTypePNG, $({}));
+    const png = bitmap.representationUsingTypeProperties(4 /* NSBitmapImageFileTypePNG */, $({}));
     if (!png || !png.length) throw Error('无法转换为 PNG。');
     const dir = root.stringByAppendingPathComponent('assets');
     if (!$.NSFileManager.defaultManager.createDirectoryAtPathWithIntermediateDirectoriesAttributesError(
-        dir, true, null, null)) throw Error('无法创建 assets 目录。');
+        dir, true, $({}), null)) throw Error('无法创建 assets 目录。');
     const name = 'paste-' + ObjC.unwrap($.NSUUID.UUID.UUIDString) + '.png';
     if (!png.writeToFileAtomically(dir.stringByAppendingPathComponent(name), true)) {
         throw Error('无法写入 assets，请检查目录权限。');
