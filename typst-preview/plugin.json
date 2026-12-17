@@ -3,7 +3,7 @@
   "id": "typst-preview",
   "name": "Typst 预览",
   "description": "在 Winc 内打开 Typst 排版结果，可选保存时重新编译。",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "winc": ">=0.3.601",
   "permissions": [
     {
@@ -78,6 +78,10 @@
           "remote": false
         },
         "runOnSave": {
+          "extensions": [
+            "typ"
+          ],
+          "remote": false,
           "settings": {
             "auto": true
           }
