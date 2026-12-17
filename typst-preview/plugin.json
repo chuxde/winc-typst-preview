@@ -3,43 +3,136 @@
   "id": "typst-preview",
   "name": "Typst 预览",
   "description": "在 Winc 内打开 Typst 排版结果，可选保存时重新编译。",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "winc": ">=0.3.601",
-  "permissions": [{ "kind": "process", "command": "typst", "args": ["compile"] }],
+  "permissions": [
+    {
+      "kind": "process",
+      "command": "typst",
+      "args": [
+        "compile"
+      ]
+    }
+  ],
   "contributes": {
     "settings": [
-      { "key": "auto", "title": "保存时自动编译", "type": "boolean", "default": false }
+      {
+        "key": "auto",
+        "title": "保存时自动编译",
+        "type": "boolean",
+        "default": false
+      }
     ],
     "commands": [
       {
         "id": "preview",
-        "title": "Typst 一键预览",
+        "title": "Typst 打开预览",
         "command": "typst",
-        "args": ["compile", "--root", ".", "-", "./${file:name}.preview.pdf"],
+        "args": [
+          "compile",
+          "--root",
+          ".",
+          "-",
+          "./${file:name}.preview.pdf"
+        ],
         "cwd": "${file:dir}",
         "in": "background",
         "shell": false,
         "stdin": "document",
-        "output": { "to": "open", "path": "${file:path}.preview.pdf" },
-        "when": { "extensions": ["typ"], "remote": false }
+        "output": {
+          "to": "open",
+          "path": "${file:path}.preview.pdf"
+        },
+        "when": {
+          "extensions": [
+            "typ"
+          ],
+          "remote": false
+        }
       },
       {
         "id": "refresh",
         "title": "Typst 更新预览文件",
         "command": "typst",
-        "args": ["compile", "./${file:name}", "./${file:name}.preview.pdf"],
+        "args": [
+          "compile",
+          "--root",
+          ".",
+          "-",
+          "./${file:name}.preview.pdf"
+        ],
         "cwd": "${file:dir}",
         "in": "background",
         "shell": false,
-        "when": { "extensions": ["typ"], "remote": false },
-        "runOnSave": { "settings": { "auto": true } }
+        "when": {
+          "extensions": [
+            "typ"
+          ],
+          "remote": false
+        },
+        "runOnSave": {
+          "settings": {
+            "auto": true
+          }
+        },
+        "stdin": "document"
       }
     ],
     "buttons": [
-      { "command": "preview", "where": "tabBar", "icon": "winc:preview", "title": "Typst 预览", "when": { "extensions": ["typ"], "remote": false } }
+      {
+        "command": "dialog:typst-preview.preview-actions",
+        "where": "tabBar",
+        "icon": "winc:preview",
+        "title": "Typst 预览",
+        "when": {
+          "extensions": [
+            "typ"
+          ],
+          "remote": false
+        }
+      }
     ],
     "keybindings": [
-      { "command": "preview", "key": "Ctrl+Alt+P", "when": { "extensions": ["typ"], "remote": false } }
+      {
+        "command": "preview",
+        "key": "Ctrl+Alt+P",
+        "when": {
+          "extensions": [
+            "typ"
+          ],
+          "remote": false
+        }
+      },
+      {
+        "command": "refresh",
+        "key": "Ctrl+Alt+U",
+        "when": {
+          "extensions": [
+            "typ"
+          ],
+          "remote": false
+        }
+      }
+    ],
+    "dialogs": [
+      {
+        "id": "preview-actions",
+        "title": "Typst 预览",
+        "fields": [
+          {
+            "title": "打开预览",
+            "description": "编译并打开 PDF。首次分栏时，右键 PDF 标签选择「移到右侧新窗格」。",
+            "label": "打开",
+            "command": "preview"
+          },
+          {
+            "title": "更新预览",
+            "description": "使用当前编辑内容重新编译，保留现有窗格。若仍显示旧内容，切换窗口再返回。",
+            "label": "更新",
+            "command": "refresh"
+          }
+        ]
+      }
     ]
   }
 }
