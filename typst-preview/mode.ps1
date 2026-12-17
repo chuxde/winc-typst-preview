@@ -286,6 +286,149 @@ function Read-TypstCodeStatementEnd([string] $Text, [int] $Start) {
     return $i
 }
 
+function Convert-InlineMarkupToCode([string] $Markup) {
+    $len = $Markup.Length
+    $sb = [Text.StringBuilder]::new($len)
+    $i = 0
+    while ($i -lt $len) {
+        $ch = $Markup[$i]
+        if ($ch -eq '\' -and $i + 1 -lt $len) {
+            [void]$sb.Append($Markup.Substring($i, 2))
+            $i += 2
+            continue
+        }
+        if ($i + 1 -lt $len -and $ch -eq '/' -and $Markup[$i + 1] -eq '/') {
+            $end = Skip-TypstLineComment $Markup $i
+            [void]$sb.Append($Markup.Substring($i, $end - $i))
+            $i = $end
+            continue
+        }
+        if ($i + 1 -lt $len -and $ch -eq '/' -and $Markup[$i + 1] -eq '*') {
+            $end = Skip-TypstBlockComment $Markup $i
+            [void]$sb.Append($Markup.Substring($i, $end - $i))
+            $i = $end
+            continue
+        }
+        if ($ch -eq '`') {
+            $end = Skip-TypstRaw $Markup $i
+            [void]$sb.Append($Markup.Substring($i, $end - $i))
+            $i = $end
+            continue
+        }
+        if ($ch -eq '$') {
+            $end = Skip-TypstMath $Markup $i
+            [void]$sb.Append($Markup.Substring($i, $end - $i))
+            $i = $end
+            continue
+        }
+        if ($ch -eq '#' -and $i + 1 -lt $len -and $Markup[$i + 1] -notmatch '\s') {
+            # Skip inline code expressions like #strong[...], #var, #func(...)
+            $j = $i + 1
+            if ($Markup[$j] -eq '(') { $j = Find-TypstMatchingDelimiter $Markup $j '(' ')' $false }
+            elseif ($Markup[$j] -eq '{') { $j = Find-TypstMatchingDelimiter $Markup $j '{' '}' $false }
+            elseif ($Markup[$j] -eq '[') { $j = Find-TypstMatchingDelimiter $Markup $j '[' ']' $true }
+            else {
+                while ($j -lt $len -and $Markup[$j] -match '[A-Za-z0-9_.-]') { $j++ }
+                while ($j -lt $len -and ($Markup[$j] -eq '(' -or $Markup[$j] -eq '[')) {
+                    if ($Markup[$j] -eq '(') { $j = Find-TypstMatchingDelimiter $Markup $j '(' ')' $false }
+                    else { $j = Find-TypstMatchingDelimiter $Markup $j '[' ']' $true }
+                }
+            }
+            [void]$sb.Append($Markup.Substring($i, $j - $i))
+            $i = $j
+            continue
+        }
+        if ($ch -eq '*' -or $ch -eq '_') {
+            # For '_', require non-alphanumeric boundary before opening '_'
+            $validOpen = $true
+            if ($ch -eq '_' -and $i -gt 0 -and $Markup[$i - 1] -match '[A-Za-z0-9]') { $validOpen = $false }
+            if ($validOpen -and $i + 1 -lt $len -and $Markup[$i + 1] -notmatch '\s' -and $Markup[$i + 1] -ne $ch) {
+                $j = $i + 1
+                $found = -1
+                while ($j -lt $len) {
+                    $c = $Markup[$j]
+                    if ($c -eq '\' -and $j + 1 -lt $len) { $j += 2; continue }
+                    if ($c -eq '`') { $j = Skip-TypstRaw $Markup $j; continue }
+                    if ($c -eq '$') { $j = Skip-TypstMath $Markup $j; continue }
+                    if ($c -eq "`n" -and $j + 1 -lt $len -and $Markup[$j + 1] -eq "`n") { break }
+                    if ($c -eq $ch -and $Markup[$j - 1] -notmatch '\s') {
+                        $validClose = $true
+                        if ($ch -eq '_' -and $j + 1 -lt $len -and $Markup[$j + 1] -match '[A-Za-z0-9]') { $validClose = $false }
+                        if ($validClose) { $found = $j; break }
+                    }
+                    $j++
+                }
+                if ($found -gt $i + 1) {
+                    $inner = Convert-InlineMarkupToCode $Markup.Substring($i + 1, $found - $i - 1)
+                    $fn = if ($ch -eq '*') { 'strong' } else { 'emph' }
+                    [void]$sb.Append("#$fn[$inner]")
+                    $i = $found + 1
+                    continue
+                }
+            }
+        }
+        [void]$sb.Append($ch)
+        $i++
+    }
+    return $sb.ToString()
+}
+
+function Convert-InlineCodeToMarkup([string] $Content) {
+    $len = $Content.Length
+    $sb = [Text.StringBuilder]::new($len)
+    $i = 0
+    while ($i -lt $len) {
+        $ch = $Content[$i]
+        if ($ch -eq '\' -and $i + 1 -lt $len) {
+            [void]$sb.Append($Content.Substring($i, 2))
+            $i += 2
+            continue
+        }
+        if ($i + 1 -lt $len -and $ch -eq '/' -and $Content[$i + 1] -eq '/') {
+            $end = Skip-TypstLineComment $Content $i
+            [void]$sb.Append($Content.Substring($i, $end - $i))
+            $i = $end
+            continue
+        }
+        if ($i + 1 -lt $len -and $ch -eq '/' -and $Content[$i + 1] -eq '*') {
+            $end = Skip-TypstBlockComment $Content $i
+            [void]$sb.Append($Content.Substring($i, $end - $i))
+            $i = $end
+            continue
+        }
+        if ($ch -eq '`') {
+            $end = Skip-TypstRaw $Content $i
+            [void]$sb.Append($Content.Substring($i, $end - $i))
+            $i = $end
+            continue
+        }
+        if ($ch -eq '$') {
+            $end = Skip-TypstMath $Content $i
+            [void]$sb.Append($Content.Substring($i, $end - $i))
+            $i = $end
+            continue
+        }
+        if ($ch -eq '#') {
+            $rest = $Content.Substring($i)
+            if ($rest -match '^#(strong|emph)\[') {
+                $fn = $Matches[1]
+                $openIdx = $i + 1 + $fn.Length
+                $closeEnd = Find-TypstMatchingDelimiter $Content $openIdx '[' ']' $true
+                if ($closeEnd -gt $openIdx + 1 -and $Content[$closeEnd - 1] -eq ']') {
+                    $inner = Convert-InlineCodeToMarkup $Content.Substring($openIdx + 1, $closeEnd - $openIdx - 2)
+                    $mark = if ($fn -eq 'strong') { '*' } else { '_' }
+                    [void]$sb.Append("$mark$inner$mark")
+                    $i = $closeEnd
+                    continue
+                }
+            }
+        }
+        [void]$sb.Append($ch)
+        $i++
+    }
+    return $sb.ToString()
+}
+
 function Convert-TypstMarkupToCode([string] $Text) {
     $normalized = $Text.Replace("`r`n", "`n").Replace("`r", "`n")
     $len = $normalized.Length
@@ -357,6 +500,16 @@ function Convert-TypstMarkupToCode([string] $Text) {
             }
         }
 
+        # Standalone top-level heading (= Title)
+        if ($trimmedLine -match '^(={1,6})\s+(.+)$') {
+            Flush-Markup
+            $level = $Matches[1].Length
+            $headingBody = Escape-UnmatchedBrackets (Convert-InlineMarkupToCode $Matches[2].TrimEnd())
+            $items.Add(@{ kind = 'code'; text = "heading(level: $level)[$headingBody]" })
+            $i = if ($lineEnd -lt $len) { $lineEnd + 1 } else { $len }
+            continue
+        }
+
         # Standalone top-level # code statement or #{ ... } block
         if ($trimmedLine.StartsWith('#') -and $trimmedLine.Length -gt 1 -and $trimmedLine[1] -notmatch '\s') {
             $ws = $line.Length - $trimmedLine.Length
@@ -414,7 +567,7 @@ function Convert-TypstMarkupToCode([string] $Text) {
     $outLines.Add('#{')
     foreach ($item in $items) {
         if ($item.kind -eq 'markup') {
-            $safe = Escape-UnmatchedBrackets $item.text
+            $safe = Escape-UnmatchedBrackets (Convert-InlineMarkupToCode $item.text)
             $outLines.Add('  [' + $safe + ']')
         } elseif ($item.kind -eq 'comment') {
             $cLines = $item.text -split "`n"
@@ -434,6 +587,17 @@ function Format-TypstCodeAsMarkup([string] $Stmt) {
     $s = $Stmt.Trim()
     if ($s.EndsWith(';')) { $s = $s.Substring(0, $s.Length - 1).TrimEnd() }
     if (!$s) { return '' }
+    if ($s -match '(?s)^heading(?:\(\s*level\s*:\s*(\d+)\s*\))?\[(.*)\]$') {
+        $level = if ($Matches[1]) { [int]$Matches[1] } else { 1 }
+        if ($level -ge 1 -and $level -le 6) {
+            $body = Convert-InlineCodeToMarkup $Matches[2]
+            return ('=' * $level) + ' ' + $body
+        }
+    }
+    if ($s -match '(?s)^(strong|emph)\[(.*)\]$') {
+        $mark = if ($Matches[1] -eq 'strong') { '*' } else { '_' }
+        return $mark + (Convert-InlineCodeToMarkup $Matches[2]) + $mark
+    }
     if ($s.StartsWith('{')) { return '#' + $s }
     if ($s.StartsWith('(') -and (Find-TypstMatchingDelimiter $s 0 '(' ')' $false) -eq $s.Length) {
         return '#' + $s
@@ -502,7 +666,7 @@ function Convert-TypstCodeToMarkup([string] $Text) {
             $isStandaloneContent = ($after -eq $len -or $inner[$after] -eq "`n" -or $inner[$after] -eq ';' -or
                 ($after + 1 -lt $len -and $inner[$after] -eq '/' -and $inner[$after + 1] -eq '/'))
             if ($isStandaloneContent) {
-                $content = $inner.Substring($i + 1, $bEnd - $i - 2)
+                $content = Convert-InlineCodeToMarkup $inner.Substring($i + 1, $bEnd - $i - 2)
                 $out.Add($content)
                 $i = $bEnd
                 continue

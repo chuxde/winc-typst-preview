@@ -169,6 +169,121 @@ function readCodeStatementEnd(text, start) {
     return i;
 }
 
+function convertInlineMarkupToCode(markup) {
+    const len = markup.length;
+    let out = '', i = 0;
+    while (i < len) {
+        const ch = markup[i];
+        if (ch === '\\' && i + 1 < len) { out += markup.slice(i, i + 2); i += 2; continue; }
+        if (ch === '/' && markup[i + 1] === '/') {
+            const end = skipLineComment(markup, i);
+            out += markup.slice(i, end); i = end; continue;
+        }
+        if (ch === '/' && markup[i + 1] === '*') {
+            const end = skipBlockComment(markup, i);
+            out += markup.slice(i, end); i = end; continue;
+        }
+        if (ch === '`') {
+            const end = skipRaw(markup, i);
+            out += markup.slice(i, end); i = end; continue;
+        }
+        if (ch === '$') {
+            const end = skipMath(markup, i);
+            out += markup.slice(i, end); i = end; continue;
+        }
+        if (ch === '#' && i + 1 < len && !/\s/.test(markup[i + 1])) {
+            let j = i + 1;
+            if (markup[j] === '(') j = findMatchingDelimiter(markup, j, '(', ')', false);
+            else if (markup[j] === '{') j = findMatchingDelimiter(markup, j, '{', '}', false);
+            else if (markup[j] === '[') j = findMatchingDelimiter(markup, j, '[', ']', true);
+            else {
+                while (j < len && /[A-Za-z0-9_.-]/.test(markup[j])) j++;
+                while (j < len && (markup[j] === '(' || markup[j] === '[')) {
+                    j = markup[j] === '('
+                        ? findMatchingDelimiter(markup, j, '(', ')', false)
+                        : findMatchingDelimiter(markup, j, '[', ']', true);
+                }
+            }
+            out += markup.slice(i, j);
+            i = j;
+            continue;
+        }
+        if (ch === '*' || ch === '_') {
+            let validOpen = true;
+            if (ch === '_' && i > 0 && /[A-Za-z0-9]/.test(markup[i - 1])) validOpen = false;
+            if (validOpen && i + 1 < len && !/\s/.test(markup[i + 1]) && markup[i + 1] !== ch) {
+                let j = i + 1, found = -1;
+                while (j < len) {
+                    const c = markup[j];
+                    if (c === '\\' && j + 1 < len) { j += 2; continue; }
+                    if (c === '`') { j = skipRaw(markup, j); continue; }
+                    if (c === '$') { j = skipMath(markup, j); continue; }
+                    if (c === '\n' && markup[j + 1] === '\n') break;
+                    if (c === ch && !/\s/.test(markup[j - 1])) {
+                        let validClose = true;
+                        if (ch === '_' && j + 1 < len && /[A-Za-z0-9]/.test(markup[j + 1])) validClose = false;
+                        if (validClose) { found = j; break; }
+                    }
+                    j++;
+                }
+                if (found > i + 1) {
+                    const inner = convertInlineMarkupToCode(markup.slice(i + 1, found));
+                    const fn = ch === '*' ? 'strong' : 'emph';
+                    out += '#' + fn + '[' + inner + ']';
+                    i = found + 1;
+                    continue;
+                }
+            }
+        }
+        out += ch;
+        i++;
+    }
+    return out;
+}
+
+function convertInlineCodeToMarkup(content) {
+    const len = content.length;
+    let out = '', i = 0;
+    while (i < len) {
+        const ch = content[i];
+        if (ch === '\\' && i + 1 < len) { out += content.slice(i, i + 2); i += 2; continue; }
+        if (ch === '/' && content[i + 1] === '/') {
+            const end = skipLineComment(content, i);
+            out += content.slice(i, end); i = end; continue;
+        }
+        if (ch === '/' && content[i + 1] === '*') {
+            const end = skipBlockComment(content, i);
+            out += content.slice(i, end); i = end; continue;
+        }
+        if (ch === '`') {
+            const end = skipRaw(content, i);
+            out += content.slice(i, end); i = end; continue;
+        }
+        if (ch === '$') {
+            const end = skipMath(content, i);
+            out += content.slice(i, end); i = end; continue;
+        }
+        if (ch === '#') {
+            const m = /^#(strong|emph)\[/.exec(content.slice(i));
+            if (m) {
+                const fn = m[1];
+                const openIdx = i + 1 + fn.length;
+                const closeEnd = findMatchingDelimiter(content, openIdx, '[', ']', true);
+                if (closeEnd > openIdx + 1 && content[closeEnd - 1] === ']') {
+                    const inner = convertInlineCodeToMarkup(content.slice(openIdx + 1, closeEnd - 1));
+                    const mark = fn === 'strong' ? '*' : '_';
+                    out += mark + inner + mark;
+                    i = closeEnd;
+                    continue;
+                }
+            }
+        }
+        out += ch;
+        i++;
+    }
+    return out;
+}
+
 function markupToCode(text) {
     const normalized = text.replace(/\r\n?/g, '\n');
     const len = normalized.length;
@@ -231,6 +346,16 @@ function markupToCode(text) {
             }
         }
 
+        const headingMatch = /^(={1,6})\s+(.+)$/.exec(trimmedLine);
+        if (headingMatch) {
+            flushMarkup();
+            const level = headingMatch[1].length;
+            const headingBody = escapeUnmatchedBrackets(convertInlineMarkupToCode(headingMatch[2].replace(/[ \t]+$/, '')));
+            items.push({ kind: 'code', text: 'heading(level: ' + level + ')[' + headingBody + ']' });
+            i = lineEnd < len ? lineEnd + 1 : len;
+            continue;
+        }
+
         if (trimmedLine.startsWith('#') && trimmedLine.length > 1 && !/\s/.test(trimmedLine[1])) {
             const hashPos = lineStart + ws;
             if (normalized[hashPos + 1] === '{') {
@@ -279,7 +404,7 @@ function markupToCode(text) {
     const outLines = ['#{'];
     for (const item of items) {
         if (item.kind === 'markup') {
-            outLines.push('  [' + escapeUnmatchedBrackets(item.text) + ']');
+            outLines.push('  [' + escapeUnmatchedBrackets(convertInlineMarkupToCode(item.text)) + ']');
         } else if (item.kind === 'comment') {
             for (const cl of item.text.split('\n')) outLines.push('  ' + cl);
         } else {
@@ -296,6 +421,18 @@ function formatCodeAsMarkup(stmt) {
     let s = stmt.trim();
     if (s.endsWith(';')) s = s.slice(0, -1).replace(/[ \t]+$/, '');
     if (!s) return '';
+    const hm = /^heading(?:\(\s*level\s*:\s*(\d+)\s*\))?\[([\s\S]*)\]$/.exec(s);
+    if (hm) {
+        const level = hm[1] ? Number(hm[1]) : 1;
+        if (level >= 1 && level <= 6) {
+            return '='.repeat(level) + ' ' + convertInlineCodeToMarkup(hm[2]);
+        }
+    }
+    const im = /^(strong|emph)\[([\s\S]*)\]$/.exec(s);
+    if (im) {
+        const mark = im[1] === 'strong' ? '*' : '_';
+        return mark + convertInlineCodeToMarkup(im[2]) + mark;
+    }
     if (s.startsWith('{')) return '#' + s;
     if (s.startsWith('(') && findMatchingDelimiter(s, 0, '(', ')', false) === s.length) return '#' + s;
     if (/^(let|set|show|import|include|if|for|while|return|break|continue)\b/.test(s)) return '#' + s;
@@ -352,7 +489,7 @@ function codeToMarkup(text) {
             const isStandalone = after === len || inner[after] === '\n' || inner[after] === ';' ||
                 (inner[after] === '/' && inner[after + 1] === '/');
             if (isStandalone) {
-                out.push(inner.slice(i + 1, bEnd - 1));
+                out.push(convertInlineCodeToMarkup(inner.slice(i + 1, bEnd - 1)));
                 i = bEnd;
                 continue;
             }

@@ -14,8 +14,8 @@ $expectedDemoCode = @"
 #{
   set page(paper: "a5", margin: 18mm)
   set text(font: ("Libertinus Serif", "Microsoft YaHei"), size: 12pt)
-  [= Typst 预览
-修改公式后，点击预览按钮。
+  heading(level: 1)[Typst 预览]
+  [修改公式后，点击预览按钮。
 
 `$ sum_(k=1)^n k = (n(n+1))/2 `$]
 }
@@ -99,7 +99,29 @@ $flowCode = Convert-TypstMode $flow
 $flowBack = Convert-TypstMode $flowCode
 Assert-Eq $flowBack.Replace("`r`n", "`n") $flow.Replace("`r`n", "`n") 'if/else + show rule round-trip'
 
-# 6. Hand-written code mode -> markup mode (including expressions and semicolons)
+# 6. User document sample: bold (*图书* <-> #strong[图书]), italic (_斜体_ <-> #emph[斜体]), headings, comments, show rule
+$notice = @"
+// winc-typst-document-v1
+#import "winc-style-v2.typ": winc-report, section-break
+#show: winc-report.with(
+  title: [关于调整图书馆开放时间的通知],
+  signer: [图书馆办公室],
+)
+= 一、开放时间
+闭馆后，请将 *图书* 放入东门的 _自助_ 还书箱（变量 foo_bar 不变）。
+#v(2em)
+"@
+$noticeCode = Convert-TypstMode $notice
+if (!$noticeCode.Contains('heading(level: 1)[一、开放时间]') -or
+    !$noticeCode.Contains('#strong[图书]') -or
+    !$noticeCode.Contains('#emph[自助]') -or
+    !$noticeCode.Contains('foo_bar')) {
+    throw "Notice -> code failed: $noticeCode"
+}
+$noticeBack = Convert-TypstMode $noticeCode
+Assert-Eq $noticeBack.Replace("`r`n", "`n") $notice.Replace("`r`n", "`n") 'notice round-trip'
+
+# 7. Hand-written code mode -> markup mode (including expressions and semicolons)
 $handCode = @"
 #{
   let x = 1;
