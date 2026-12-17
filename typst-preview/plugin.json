@@ -2,8 +2,8 @@
   "$schema": "https://winc.si/schema/plugin.schema.json",
   "id": "typst-preview",
   "name": "Typst 预览",
-  "description": "在 Winc 内预览 Typst 排版结果，支持智能粘贴图片/表格及代码与标记模式源码互转。",
-  "version": "0.6.0",
+  "description": "在 Winc 内预览 Typst 排版结果，支持智能粘贴图片与表格。",
+  "version": "0.6.1",
   "winc": ">=0.3.601",
   "permissions": [
     {
@@ -32,26 +32,6 @@
         "-l",
         "JavaScript",
         "${plugin:dir}/paste-macos.js"
-      ]
-    },
-    {
-      "kind": "process",
-      "command": "powershell.exe",
-      "args": [
-        "-NoLogo",
-        "-NoProfile",
-        "-NonInteractive",
-        "-File",
-        "${plugin:dir}/mode.ps1"
-      ]
-    },
-    {
-      "kind": "process",
-      "command": "osascript",
-      "args": [
-        "-l",
-        "JavaScript",
-        "${plugin:dir}/mode-macos.js"
       ]
     }
   ],
@@ -220,88 +200,6 @@
             "cmdV": true
           }
         }
-      },
-      {
-        "id": "toggle-mode",
-        "title": "Typst 切换代码/标记模式",
-        "command": {
-          "windows": "powershell.exe",
-          "macos": "osascript"
-        },
-        "args": {
-          "windows": [
-            "-NoLogo",
-            "-NoProfile",
-            "-NonInteractive",
-            "-File",
-            "${plugin:dir}/mode.ps1"
-          ],
-          "macos": [
-            "-l",
-            "JavaScript",
-            "${plugin:dir}/mode-macos.js"
-          ]
-        },
-        "cwd": "${file:dir}",
-        "in": "background",
-        "shell": false,
-        "stdin": "document",
-        "output": "replaceDocument",
-        "platforms": [
-          "windows",
-          "macos"
-        ],
-        "when": {
-          "extensions": [
-            "typ"
-          ],
-          "remote": false,
-          "platforms": [
-            "windows",
-            "macos"
-          ]
-        }
-      },
-      {
-        "id": "toggle-selection-mode",
-        "title": "Typst 切换选区代码/标记模式",
-        "command": {
-          "windows": "powershell.exe",
-          "macos": "osascript"
-        },
-        "args": {
-          "windows": [
-            "-NoLogo",
-            "-NoProfile",
-            "-NonInteractive",
-            "-File",
-            "${plugin:dir}/mode.ps1"
-          ],
-          "macos": [
-            "-l",
-            "JavaScript",
-            "${plugin:dir}/mode-macos.js"
-          ]
-        },
-        "cwd": "${file:dir}",
-        "in": "background",
-        "shell": false,
-        "stdin": "selection",
-        "output": "replaceSelection",
-        "platforms": [
-          "windows",
-          "macos"
-        ],
-        "when": {
-          "extensions": [
-            "typ"
-          ],
-          "remote": false,
-          "platforms": [
-            "windows",
-            "macos"
-          ]
-        }
       }
     ],
     "buttons": [
@@ -345,22 +243,6 @@
             "typ.preview.pdf"
           ],
           "remote": false
-        }
-      },
-      {
-        "command": "toggle-mode",
-        "where": "tabBar",
-        "icon": "mode-toggle.svg",
-        "title": "切换 Typst 代码/标记模式",
-        "when": {
-          "extensions": [
-            "typ"
-          ],
-          "remote": false,
-          "platforms": [
-            "windows",
-            "macos"
-          ]
         }
       }
     ],
@@ -435,38 +317,6 @@
             "cmdV": true
           }
         }
-      },
-      {
-        "command": "toggle-mode",
-        "key": "Ctrl+Alt+M",
-        "platforms": [
-          "windows"
-        ],
-        "when": {
-          "extensions": [
-            "typ"
-          ],
-          "remote": false,
-          "platforms": [
-            "windows"
-          ]
-        }
-      },
-      {
-        "command": "toggle-mode",
-        "key": "Cmd+Alt+M",
-        "platforms": [
-          "macos"
-        ],
-        "when": {
-          "extensions": [
-            "typ"
-          ],
-          "remote": false,
-          "platforms": [
-            "macos"
-          ]
-        }
       }
     ],
     "menus": [
@@ -477,40 +327,6 @@
           "selection"
         ],
         "title": "Typst 智能粘贴图片或表格",
-        "when": {
-          "extensions": [
-            "typ"
-          ],
-          "remote": false,
-          "platforms": [
-            "windows",
-            "macos"
-          ]
-        }
-      },
-      {
-        "command": "toggle-mode",
-        "where": [
-          "editor"
-        ],
-        "title": "Typst 切换代码/标记模式",
-        "when": {
-          "extensions": [
-            "typ"
-          ],
-          "remote": false,
-          "platforms": [
-            "windows",
-            "macos"
-          ]
-        }
-      },
-      {
-        "command": "toggle-selection-mode",
-        "where": [
-          "selection"
-        ],
-        "title": "Typst 切换选区代码/标记模式",
         "when": {
           "extensions": [
             "typ"
