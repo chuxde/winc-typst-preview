@@ -15,6 +15,17 @@ function run(argv) {
         let rejected = false;
         try { paste(board, root); } catch (e) { rejected = String(e).includes('普通文字'); }
         check(rejected, 'Plain text should fall back to normal paste');
+        check(paste(board, root, true) === '普通文本', 'Plain text passthrough');
+        board.clearContents;
+        put('public.utf8-plain-text', '地区\t总计\t\n\t甲\t乙');
+        put('public.html', '<table><tr><th rowspan="2">地区</th><th colspan=2>总计</th></tr>' +
+            '<tr><td>甲</td><td>乙</td></tr></table>');
+        const table = paste(board, root, true);
+        check(table.includes('columns: 3') && table.includes('rowspan: 2') && table.includes('colspan: 2'), table);
+        check(paste(board, root) === table, 'Same result through menu');
+        board.clearContents;
+        put('public.utf8-plain-text', '\tcode\n\tcode');
+        check(paste(board, root, true) === '\tcode\n\tcode', 'Indented text');
         board.clearContents;
         put('public.utf8-plain-text', '中文\t值\r\nA\t"multi\nline"\r\n');
         check(paste(board, root).includes('"A", "multi\\nline"'), 'TSV');
