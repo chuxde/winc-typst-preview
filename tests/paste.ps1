@@ -27,6 +27,12 @@ $data.SetData('FileDrop',[string[]]@($file))
 $copy = ConvertFrom-TypstClipboard $data $root
 if ($img -eq $copy) { throw 'overwritten image' }
 [IO.File]::WriteAllText("$root/test.typ",(@($img,$table,$word,$merged,$quoted,$copy) -join "`n`n"))
-typst compile "$root/test.typ" "$root/test.pdf"
-if ($LASTEXITCODE) { throw 'Typst compile failed' }
-"OK $root"
+if (Get-Command typst -ErrorAction SilentlyContinue) {
+    typst compile "$root/test.typ" "$root/test.pdf"
+    if ($LASTEXITCODE) { throw 'Typst compile failed' }
+    Remove-Item -LiteralPath $root -Recurse -Force
+    'OK (clipboard + typst compile)'
+} else {
+    Remove-Item -LiteralPath $root -Recurse -Force
+    'OK (clipboard only; typst not in PATH)'
+}

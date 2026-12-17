@@ -3,8 +3,10 @@ on:
   push:
     paths:
       - 'typst-preview/paste-macos.js'
+      - 'typst-preview/mode-macos.js'
       - 'typst-preview/plugin.json'
       - 'tests/paste-macos.js'
+      - 'tests/mode-macos.js'
       - '.github/workflows/paste-macos.yml'
 permissions:
   contents: read
@@ -21,3 +23,8 @@ jobs:
           sed '/^function run(argv) {/,$d' typst-preview/paste-macos.js > "$RUNNER_TEMP/test.js"
           cat tests/paste-macos.js >> "$RUNNER_TEMP/test.js"
           osascript -l JavaScript "$RUNNER_TEMP/test.js" "$RUNNER_TEMP"
+      - name: Test Typst code/markup mode toggle
+        run: |
+          sed '/^function run() {/,$d' typst-preview/mode-macos.js > "$RUNNER_TEMP/mode-test.js"
+          cat tests/mode-macos.js >> "$RUNNER_TEMP/mode-test.js"
+          osascript -l JavaScript "$RUNNER_TEMP/mode-test.js"
