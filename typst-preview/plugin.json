@@ -3,7 +3,7 @@
   "id": "typst-preview",
   "name": "Typst 预览",
   "description": "在 Winc 内打开 Typst 排版结果，可选保存时重新编译。",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "winc": ">=0.3.601",
   "permissions": [
     {
@@ -47,6 +47,13 @@
         "key": "keepSplit",
         "title": "固定分栏时仅更新 PDF",
         "description": "适用于已将 PDF 放在右侧的布局。点击眼睛只编译，不打开标签。首次打开或关闭后按 Ctrl+Alt+P。",
+        "type": "boolean",
+        "default": false
+      },
+      {
+        "key": "cmdV",
+        "title": "macOS 使用 ⌘V 智能粘贴",
+        "description": "仅用于本地 .typ 文件。按光标位置插入，无法覆盖选区或同时粘贴到多个光标。关闭可恢复原生粘贴。",
         "type": "boolean",
         "default": false
       }
@@ -149,6 +156,36 @@
             "macos"
           ]
         }
+      },
+      {
+        "id": "mac-paste",
+        "title": "Typst 粘贴",
+        "command": "osascript",
+        "args": [
+          "-l",
+          "JavaScript",
+          "${plugin:dir}/paste-macos.js",
+          "normal"
+        ],
+        "cwd": "${file:dir}",
+        "in": "background",
+        "shell": false,
+        "output": "insert",
+        "platforms": [
+          "macos"
+        ],
+        "when": {
+          "extensions": [
+            "typ"
+          ],
+          "remote": false,
+          "platforms": [
+            "macos"
+          ],
+          "settings": {
+            "cmdV": true
+          }
+        }
       }
     ],
     "buttons": [
@@ -240,6 +277,25 @@
             "typ"
           ],
           "remote": false
+        }
+      },
+      {
+        "command": "mac-paste",
+        "key": "Cmd+V",
+        "platforms": [
+          "macos"
+        ],
+        "when": {
+          "extensions": [
+            "typ"
+          ],
+          "remote": false,
+          "platforms": [
+            "macos"
+          ],
+          "settings": {
+            "cmdV": true
+          }
         }
       }
     ],
